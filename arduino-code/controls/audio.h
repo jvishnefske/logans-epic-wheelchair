@@ -37,7 +37,7 @@ void error_P(const char *str) {
 
 class Audio {
   private:
-    char* lastPlay;
+    char* lastPlay = nullptr;
     
   public:
     //////////////////////////////////// SETUP
@@ -82,12 +82,15 @@ class Audio {
       wave.play();
     }
 
+    // Stops name if it is the sound playing, else plays it. Returns
+    // whether a sound is playing afterwards.
     bool toggle(char *name){
-      if(strcmp(lastPlay, name) == 0 && wave.isplaying){
+      if(lastPlay != nullptr && strcmp(lastPlay, name) == 0 && wave.isplaying){
         wave.stop();
       }else{
         play(name);
       }
+      return wave.isplaying;
     }
 
     void stop(){

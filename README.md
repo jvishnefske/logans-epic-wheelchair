@@ -10,3 +10,11 @@ The rest of the sound bytes are modifications of audio from [Freesound.org](http
 * [RutgerMuller](https://freesound.org/people/RutgerMuller/) for the [tire squeal sound](https://freesound.org/people/RutgerMuller/sounds/104026/)
 * [Sandermotions](https://freesound.org/people/Sandermotions/) for the [fire-truck siren](https://freesound.org/people/Sandermotions/sounds/377126/)
 * [crazymonke9](https://freesound.org/people/crazymonke9/) for the [dog bark](https://freesound.org/people/crazymonke9/sounds/418106/)
+## Tests
+The sketch logic (`arduino-code/controls`: buttons, lights, sounds and the snorkel) has host-side unit tests in `tests/`, which run it against fake Arduino and Wave Shield libraries:
+
+```sh
+cmake -S tests -B build && cmake --build build && ctest --test-dir build
+```
+
+CI (`.github/workflows/ci.yml`) also measures their line coverage with gcovr and sends it to SonarCloud.
