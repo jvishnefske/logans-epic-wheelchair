@@ -3,6 +3,7 @@
 // snorkel, as setup() and loop() drive them.
 #include <cstdlib>
 #include <string>
+#include <string_view>
 
 #include "Arduino.h"
 #include "WaveHC.h"
@@ -27,7 +28,7 @@ void click(int pin) {
     release(pin);
 }
 
-bool contains(const std::string &text, const char *part) { return text.find(part) != std::string::npos; }
+bool contains(std::string_view text, const char *part) { return text.contains(part); }
 
 void test_setup(Checker &expect) {
     fake::reset();

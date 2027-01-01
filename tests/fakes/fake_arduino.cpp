@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <format>
 #include <string>
 
 #include "Arduino.h"
@@ -53,41 +54,41 @@ void FakeSerial::begin(long) const {
 }
 void FakeSerial::print(const char *text) const { fake::board().serial += text; }
 void FakeSerial::print(unsigned value, int) const { fake::board().serial += std::to_string(value); }
-void FakeSerial::println(const char *text) const { fake::board().serial += std::string(text) + "\n"; }
-void FakeSerial::println(unsigned value, int) const { fake::board().serial += std::to_string(value) + "\n"; }
+void FakeSerial::println(const char *text) const { fake::board().serial += std::format("{}\n", text); }
+void FakeSerial::println(unsigned value, int) const { fake::board().serial += std::format("{}\n", value); }
 
 void SerialPrint_P(const char *text) { Serial.print(text); }
 void SerialPrintln_P(const char *text) { Serial.println(text); }
 
-bool SdReader::init() { return true; }
-void SdReader::partialBlockRead(bool) {
+bool SdReader::init() const { return true; }
+void SdReader::partialBlockRead(bool) const {
     // Block reads are not simulated.
 }
 std::uint8_t SdReader::errorCode() const { return 0; }
 std::uint8_t SdReader::errorData() const { return 0; }
-bool FatVolume::init(const SdReader &) { return true; }
-bool FatReader::openRoot(const FatVolume &) { return true; }
+bool FatVolume::init(const SdReader &) const { return true; }
+bool FatReader::openRoot(const FatVolume &) const { return true; }
 void FatReader::ls() const {
     for (const auto &file : fake::shield().card_files) {
         Serial.println(file.c_str());
     }
 }
 bool FatReader::open(const FatReader &, const char *name) {
-    if (fake::shield().card_files.count(name) == 0) {
+    if (!fake::shield().card_files.contains(name)) {
         return false;
     }
     m_name = name;
     return true;
 }
-bool WaveHC::create(const FatReader &file) {
-    if (fake::shield().not_wav.count(file.name()) != 0) {
+bool WaveHC::create(const FatReader &file) const {
+    if (fake::shield().not_wav.contains(file.name())) {
         return false;
     }
-    m_file = file.name();
+    fake::shield().loaded = file.name();
     return true;
 }
 void WaveHC::play() {
-    fake::shield().played.push_back(m_file);
+    fake::shield().played.push_back(fake::shield().loaded);
     isplaying = true;
 }
 void WaveHC::stop() {
