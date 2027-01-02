@@ -103,7 +103,7 @@ jobs:
       # .ino files, so it would have no file to put the lines on.
       - name: Coverage report
         run: >
-          gcovr --root . --object-directory build --exclude '.*\.ino$'
+          gcovr --root . --object-directory build --exclude '.*\.ino$' --exclude-throw-branches --exclude-unreachable-branches
           --merge-lines --sonarqube coverage.xml --print-summary
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

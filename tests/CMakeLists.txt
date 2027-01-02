@@ -25,9 +25,10 @@ target_link_libraries(test_tasks PRIVATE fake_arduino)
 
 # controls.ino is C++ as the Arduino IDE compiles it; like the IDE (which
 # passes -fpermissive) this lets its string literals bind to char *.
+find_package(Threads REQUIRED)
 add_executable(test_controls test_controls.cpp)
 target_include_directories(test_controls PRIVATE ${SKETCH})
-target_link_libraries(test_controls PRIVATE fake_arduino)
+target_link_libraries(test_controls PRIVATE fake_arduino Threads::Threads)
 target_compile_options(test_controls PRIVATE -Wno-write-strings)
 
 enable_testing()

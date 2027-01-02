@@ -1,9 +1,12 @@
 // The controls sketch (controls.ino with audio.h and task.h) run against
 // the fake Arduino core and Wave Shield: buttons, lights, sounds and the
 // snorkel, as setup() and loop() drive them.
+#include <array>
+#include <chrono>
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #include "Arduino.h"
 #include "WaveHC.h"
@@ -134,6 +137,36 @@ void test_audio_toggle(Checker &expect) {
     expect(!player.isPlaying(), "stop() stops the sound");
 }
 
+
+/**
+ * Runs setup() on a card that fails to initialise, reporting error code and
+ * data. The sketch then halts in a busy loop, as on the board, so setup()
+ * runs on a thread left spinning until the test program ends, and the
+ * report is read once it has had time to be printed.
+ */
+std::string failed_setup_report(std::uint8_t code, std::uint8_t data) {
+    fake::reset();
+    fake::reset_audio();
+    fake::shield().card_fails = true;
+    fake::shield().card_error_code = code;
+    fake::shield().card_error_data = data;
+    // One Audio per call, each left to its thread, for as long as the program runs.
+    static std::array<Audio, 2> halted;
+    static std::size_t next = 0;
+    std::thread([audio = &halted.at(next++)] { audio->setup(); }).detach();
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    return fake::board().serial;
+}
+
+void test_card_errors(Checker &expect) {
+    const std::string io_error = failed_setup_report(5, 7);
+    expect(contains(io_error, "Error: Card init. failed!"), "a card that does not initialise is reported");
+    expect(contains(io_error, "SD I/O error: 5, 7"), "with the card's error code and data");
+    const std::string no_code = failed_setup_report(0, 0);
+    expect(contains(no_code, "Error: Card init. failed!") && !contains(no_code, "SD I/O error"),
+           "a failure with no error code reports no I/O error");
+}
+
 } // namespace
 
 int main() {
@@ -146,6 +179,7 @@ int main() {
     test_snorkel_button(expect);
     test_audio_errors(expect);
     test_audio_toggle(expect);
+    test_card_errors(expect);
     if (expect.failures() != 0) {
         std::cerr << expect.failures() << " expectation(s) failed\n";
         return EXIT_FAILURE;
