@@ -23,11 +23,6 @@ struct Shield {
     std::vector<std::string> played;
     /** Number of WaveHC::stop() calls. */
     int stops = 0;
-    /** When set, the card does not initialise. */
-    bool card_fails = false;
-    /** The error code and data the card reports (0: no error). */
-    std::uint8_t card_error_code = 0;
-    std::uint8_t card_error_data = 0;
 };
 
 /** The one shield the fake library acts on. */

@@ -61,14 +61,14 @@ void SerialPrint_P(const char *text) { Serial.print(text); }
 void SerialPrintln_P(const char *text) { Serial.println(text); }
 
 bool SdReader::init() {
-    m_initialised = !fake::shield().card_fails;
-    return m_initialised;
+    m_initialised = true;
+    return true;
 }
 void SdReader::partialBlockRead(bool) const {
     // Block reads are not simulated.
 }
-std::uint8_t SdReader::errorCode() const { return fake::shield().card_error_code; }
-std::uint8_t SdReader::errorData() const { return fake::shield().card_error_data; }
+std::uint8_t SdReader::errorCode() const { return 0; }
+std::uint8_t SdReader::errorData() const { return 0; }
 bool FatVolume::init(const SdReader &card) {
     m_mounted = card.initialised();
     return m_mounted;

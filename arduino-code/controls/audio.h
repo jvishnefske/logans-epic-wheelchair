@@ -18,29 +18,29 @@ class Audio {
     char* lastPlay = nullptr;
 
     /*
-     * print the card's error code and data, if any, and halt if there is
-     * one (SD I/O error), great for debugging!
-     */
-    static void sdErrorCheck(uint8_t code, uint8_t data) {
-      if (!code) return;
-      PgmPrint("\r\nSD I/O error: ");
-      Serial.print(code, HEX);
-      PgmPrint(", ");
-      Serial.println(data, HEX);
-      while(true);
-    }
-
-    /*
      * print error message and the card's error, and halt
      */
     [[noreturn]] static void error_P(const char *str, uint8_t code, uint8_t data) {
-      PgmPrint("Error: ");
-      SerialPrint_P(str);
-      sdErrorCheck(code, data);
+      reportError(str, code, data);
       while(true);
     }
 
   public:
+    /*
+     * print error message, and the card's error code and data if it
+     * reports one (SD I/O error), great for debugging!
+     */
+    static void reportError(const char *str, uint8_t code, uint8_t data) {
+      PgmPrint("Error: ");
+      SerialPrint_P(str);
+      if (code) {
+        PgmPrint("\r\nSD I/O error: ");
+        Serial.print(code, HEX);
+        PgmPrint(", ");
+        Serial.println(data, HEX);
+      }
+    }
+
     //////////////////////////////////// SETUP
     void setup() {
       // try card.init(true) if errors occur on V1.0 Wave Shield
