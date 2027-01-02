@@ -7,6 +7,8 @@
 
 namespace {
 
+using enum TaskState;
+
 constexpr int flasher_pin = 8;
 constexpr int bubble_pin = 7;
 constexpr int enable_pin = 1;
@@ -17,15 +19,15 @@ constexpr int limit_pin = 9;
 void test_task_clock(Checker &expect) {
     fake::reset();
     Task task;
-    expect(task.state == TaskState::NOT_STARTED, "a new task has not started");
+    expect(task.state == NOT_STARTED, "a new task has not started");
     fake::board().micros_now = 5'000'000;
     task.start();
-    expect(task.state == TaskState::RUNNING && task.lastUpdate == 5000, "start() records the time and runs");
+    expect(task.state == RUNNING && task.lastUpdate == 5000, "start() records the time and runs");
     delay(40);
     task.update();
     expect(task.lastUpdate == 5040, "update() moves the last update time on");
     task.stop();
-    expect(task.state == TaskState::DONE, "stop() ends the task");
+    expect(task.state == DONE, "stop() ends the task");
 }
 
 void test_flasher_hold(Checker &expect) {
@@ -35,9 +37,9 @@ void test_flasher_hold(Checker &expect) {
     expect(fake::board().pin_mode.at(flasher_pin) == OUTPUT, "the flasher pin is an output");
     expect(fake::board().pin_output.at(flasher_pin) == HIGH, "the light is on at start");
     flasher.update(10000);
-    expect(flasher.state == TaskState::RUNNING && fake::board().pin_output.at(flasher_pin) == HIGH, "held for 10 s");
+    expect(flasher.state == RUNNING && fake::board().pin_output.at(flasher_pin) == HIGH, "held for 10 s");
     flasher.update(1);
-    expect(flasher.state == TaskState::DONE, "the hold ends after 10 s");
+    expect(flasher.state == DONE, "the hold ends after 10 s");
     expect(fake::board().pin_output.at(flasher_pin) == LOW, "the light is off once the hold ends");
 }
 
@@ -52,9 +54,9 @@ void test_flasher_blink(Checker &expect) {
     flasher.update(2500);
     expect(fake::board().pin_output.at(flasher_pin) == HIGH, "the period wraps every second");
     flasher.update(60000);
-    expect(flasher.state == TaskState::RUNNING, "a blinking flasher never stops by itself");
+    expect(flasher.state == RUNNING, "a blinking flasher never stops by itself");
     flasher.stop();
-    expect(flasher.state == TaskState::DONE && fake::board().pin_output.at(flasher_pin) == LOW, "stop() turns the light off");
+    expect(flasher.state == DONE && fake::board().pin_output.at(flasher_pin) == LOW, "stop() turns the light off");
 }
 
 SnorkelSwiveler make_snorkel() { return SnorkelSwiveler(bubble_pin, enable_pin, step_pin, dir_pin, limit_pin); }
@@ -62,7 +64,7 @@ SnorkelSwiveler make_snorkel() { return SnorkelSwiveler(bubble_pin, enable_pin, 
 void test_snorkel_idle(Checker &expect) {
     fake::reset();
     const SnorkelSwiveler snorkel = make_snorkel();
-    expect(snorkel.state == TaskState::NOT_STARTED, "the snorkel waits to be started");
+    expect(snorkel.state == NOT_STARTED, "the snorkel waits to be started");
     expect(fake::board().pin_output.at(bubble_pin) == LOW, "the bubble motor is off at power-up");
     expect(fake::board().pin_output.at(enable_pin) == HIGH, "the stepper driver is disabled at power-up");
 }
@@ -82,11 +84,11 @@ void test_snorkel_sweep(Checker &expect) {
     // Without the limit switch, each sweep ends after 150 steps; after four
     // sweeps (out, back, out, back) the snorkel stops.
     int updates = 1;
-    while (snorkel.state == TaskState::RUNNING && updates < 1000) {
+    while (snorkel.state == RUNNING && updates < 1000) {
         snorkel.update(0);
         ++updates;
     }
-    expect(snorkel.state == TaskState::DONE, "the snorkel stops after four sweeps");
+    expect(snorkel.state == DONE, "the snorkel stops after four sweeps");
     // 150 steps out; each turn then takes 10 steps, so the other sweeps
     // take 140 updates each, and the update after the fourth ends it.
     expect(updates == 150 + 3 * 140 + 1, "four sweeps of 150 steps");

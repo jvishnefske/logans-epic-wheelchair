@@ -33,15 +33,25 @@ void reset_audio();
 
 class SdReader {
   public:
-    bool init() const;
+    bool init();
     void partialBlockRead(bool enabled) const;
     std::uint8_t errorCode() const;
     std::uint8_t errorData() const;
+    /** Whether init() has run, as a volume on the card needs. */
+    bool initialised() const { return m_initialised; }
+
+  private:
+    bool m_initialised = false;
 };
 
 class FatVolume {
   public:
-    bool init(const SdReader &card) const;
+    bool init(const SdReader &card);
+    /** Whether init() found the partition, as opening its root needs. */
+    bool mounted() const { return m_mounted; }
+
+  private:
+    bool m_mounted = false;
 };
 
 class FatReader {

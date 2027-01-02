@@ -60,14 +60,20 @@ void FakeSerial::println(unsigned value, int) const { fake::board().serial += st
 void SerialPrint_P(const char *text) { Serial.print(text); }
 void SerialPrintln_P(const char *text) { Serial.println(text); }
 
-bool SdReader::init() const { return true; }
+bool SdReader::init() {
+    m_initialised = true;
+    return true;
+}
 void SdReader::partialBlockRead(bool) const {
     // Block reads are not simulated.
 }
 std::uint8_t SdReader::errorCode() const { return 0; }
 std::uint8_t SdReader::errorData() const { return 0; }
-bool FatVolume::init(const SdReader &) const { return true; }
-bool FatReader::openRoot(const FatVolume &) const { return true; }
+bool FatVolume::init(const SdReader &card) {
+    m_mounted = card.initialised();
+    return m_mounted;
+}
+bool FatReader::openRoot(const FatVolume &volume) const { return volume.mounted(); }
 void FatReader::ls() const {
     for (const auto &file : fake::shield().card_files) {
         Serial.println(file.c_str());

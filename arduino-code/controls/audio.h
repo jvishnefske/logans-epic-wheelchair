@@ -4,7 +4,7 @@
 /*
  * Define macro to put error messages in flash memory
  */
-#define error(msg) error_P(PSTR(msg))
+#define error(msg) error_P(PSTR(msg), card.errorCode(), card.errorData())
 
 // The Wave Shield's SD card and player. The sketch has one Audio, so there
 // is one of each, as the shield has.
@@ -18,24 +18,25 @@ class Audio {
     char* lastPlay = nullptr;
 
     /*
-     * print error message and halt if SD I/O error, great for debugging!
+     * print the card's error code and data, if any, and halt if there is
+     * one (SD I/O error), great for debugging!
      */
-    void sdErrorCheck() {
-      if (!card.errorCode()) return;
+    static void sdErrorCheck(uint8_t code, uint8_t data) {
+      if (!code) return;
       PgmPrint("\r\nSD I/O error: ");
-      Serial.print(card.errorCode(), HEX);
+      Serial.print(code, HEX);
       PgmPrint(", ");
-      Serial.println(card.errorData(), HEX);
+      Serial.println(data, HEX);
       while(true);
     }
 
     /*
-     * print error message and halt
+     * print error message and the card's error, and halt
      */
-    [[noreturn]] void error_P(const char *str) {
+    [[noreturn]] static void error_P(const char *str, uint8_t code, uint8_t data) {
       PgmPrint("Error: ");
       SerialPrint_P(str);
-      sdErrorCheck();
+      sdErrorCheck(code, data);
       while(true);
     }
 
