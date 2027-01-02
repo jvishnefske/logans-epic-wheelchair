@@ -1,15 +1,15 @@
-enum TaskState {
+enum class TaskState {
   NOT_STARTED, RUNNING, DONE
 };
 
 class Task {
   public:
-    long lastUpdate = 0l;
-    TaskState state = NOT_STARTED;
+    long lastUpdate = 0L;
+    TaskState state = TaskState::NOT_STARTED;
     
     virtual void start(){
       lastUpdate = millis();
-      state = RUNNING;
+      state = TaskState::RUNNING;
     }
     
     virtual void update(){
@@ -18,16 +18,19 @@ class Task {
       lastUpdate = currentTime;
     }
     
-    virtual void update(long elapsedTime){}
+    virtual void update(long elapsedTime){
+      // A task that only runs between start() and stop() has nothing to do as time passes.
+      (void)elapsedTime;
+    }
     
     virtual void stop(){
-      this->state = DONE;
+      this->state = TaskState::DONE;
     }
 };
 
 class LightFlasher: public Task{
   private:
-    long timeBucket = 0l;
+    long timeBucket = 0L;
     int pin;
     boolean blink = false;
     
@@ -36,20 +39,19 @@ class LightFlasher: public Task{
      * controlBlink:  when true, task will enable/disable pin periodically.
      *                When false, task will enable pin, hold, disable pin, then quit.
      **/
-    LightFlasher(int pin, boolean controlBlink){
-      this->pin = pin;
-      this->blink = controlBlink;
-    }
+    LightFlasher(int outputPin, boolean controlBlink) : pin(outputPin), blink(controlBlink) {}
 
-    void start(){
+    using Task::update;
+
+    void start() override {
       pinMode(this->pin, OUTPUT);
       digitalWrite(this->pin, HIGH);
       
-      this->timeBucket = 0l;
+      this->timeBucket = 0L;
       Task::start();
     }
     
-    void update(long elapsedTime){
+    void update(long elapsedTime) override {
       this->timeBucket += elapsedTime;
       
       if(this->blink){
@@ -62,7 +64,7 @@ class LightFlasher: public Task{
       }
     }
 
-    void stop(){
+    void stop() override {
       Task::stop();
       digitalWrite(this->pin, LOW);
     }
@@ -81,10 +83,10 @@ class SnorkelSwiveler: public Task{
     int maxSteps = 150;
     int stepCount = 0;
     
-    long period = 1000l;
+    long period = 1000L;
 
-    void step(boolean direction){
-      digitalWrite(dirPin, direction);
+    void step(boolean towards){
+      digitalWrite(dirPin, towards);
       
       digitalWrite(stepPin,HIGH);
       delayMicroseconds(10000); 
@@ -94,13 +96,8 @@ class SnorkelSwiveler: public Task{
     }
     
   public:
-    SnorkelSwiveler(int bubblePin, int enablePin, int stepPin, int dirPin, int limitPin){
-      this->bubblePin = bubblePin;
-      this->enablePin = enablePin;
-      this->stepPin = stepPin;
-      this->dirPin = dirPin;      
-      this->limitPin = limitPin;
-      
+    SnorkelSwiveler(int bubble, int enable, int stepOutput, int dirOutput, int limitInput)
+        : enablePin(enable), bubblePin(bubble), stepPin(stepOutput), dirPin(dirOutput), limitPin(limitInput) {
       pinMode(this->bubblePin, OUTPUT);
       pinMode(this->enablePin, OUTPUT);
 
@@ -108,7 +105,9 @@ class SnorkelSwiveler: public Task{
       digitalWrite(this->enablePin, HIGH);
     }
 
-    void start(){
+    using Task::update;
+
+    void start() override {
       pinMode(this->bubblePin, OUTPUT);
       pinMode(this->enablePin, OUTPUT);
       pinMode(this->stepPin, OUTPUT);
@@ -124,12 +123,13 @@ class SnorkelSwiveler: public Task{
       Task::start();
     }
     
-    void update(long elapsedTime){
+    void update(long elapsedTime) override {
+      (void)elapsedTime; // one step per update, however long it has been
       bool lastLimitStatus = this->limitStatus;
 
       this->limitStatus = digitalRead(this->limitPin);      
-      bool stateChange = ((limitStatus == LOW) && (lastLimitStatus == HIGH)) || (this->stepCount >= this->maxSteps);
-      if(stateChange){
+      // Turn round when the limit switch closes, or after maxSteps steps.
+      if(((limitStatus == LOW) && (lastLimitStatus == HIGH)) || (this->stepCount >= this->maxSteps)){
         this->direction++;
         this->stepCount = 0;
         for(int i=0; i<10; i++){
@@ -149,7 +149,7 @@ class SnorkelSwiveler: public Task{
         */
         digitalWrite(this->bubblePin, LOW);
         digitalWrite(this->enablePin, HIGH);
-        this->state = DONE;        
+        this->state = TaskState::DONE;        
       }
     }
 };

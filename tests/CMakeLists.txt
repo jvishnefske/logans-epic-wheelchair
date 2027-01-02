@@ -5,7 +5,7 @@
 # -DCOVERAGE=ON adds gcc --coverage, for gcovr.
 cmake_minimum_required(VERSION 3.16)
 project(logans_epic_wheelchair_tests CXX)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(COVERAGE "Build with gcc --coverage" OFF)

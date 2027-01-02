@@ -7,6 +7,8 @@
 
 namespace {
 
+using enum TaskState;
+
 constexpr int flasher_pin = 8;
 constexpr int bubble_pin = 7;
 constexpr int enable_pin = 1;

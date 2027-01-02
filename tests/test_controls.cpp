@@ -3,6 +3,7 @@
 // snorkel, as setup() and loop() drive them.
 #include <cstdlib>
 #include <string>
+#include <string_view>
 
 #include "Arduino.h"
 #include "WaveHC.h"
@@ -11,6 +12,8 @@
 #include "controls.ino"
 
 namespace {
+
+using enum TaskState;
 
 void press(int pin) {
     fake::board().pin_input.at(pin) = LOW;
@@ -27,7 +30,7 @@ void click(int pin) {
     release(pin);
 }
 
-bool contains(const std::string &text, const char *part) { return text.find(part) != std::string::npos; }
+bool contains(std::string_view text, const char *part) { return text.contains(part); }
 
 void test_setup(Checker &expect) {
     fake::reset();
@@ -131,6 +134,21 @@ void test_audio_toggle(Checker &expect) {
     expect(!player.isPlaying(), "stop() stops the sound");
 }
 
+
+// The report setup() prints before it halts on an error it cannot recover from.
+void test_error_report(Checker &expect) {
+    fake::board().serial.clear();
+    Audio::reportError("Card init. failed!", 5, 7);
+    const std::string io_error = fake::board().serial;
+    expect(contains(io_error, "Error: Card init. failed!"), "the error is reported");
+    expect(contains(io_error, "SD I/O error: 5, 7"), "with the card's error code and data");
+    fake::board().serial.clear();
+    Audio::reportError("No partition!", 0, 0);
+    const std::string no_code = fake::board().serial;
+    expect(contains(no_code, "Error: No partition!") && !contains(no_code, "SD I/O error"),
+           "an error with no card error code reports no I/O error");
+}
+
 } // namespace
 
 int main() {
@@ -143,6 +161,7 @@ int main() {
     test_snorkel_button(expect);
     test_audio_errors(expect);
     test_audio_toggle(expect);
+    test_error_report(expect);
     if (expect.failures() != 0) {
         std::cerr << expect.failures() << " expectation(s) failed\n";
         return EXIT_FAILURE;

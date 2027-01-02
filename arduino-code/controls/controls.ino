@@ -94,7 +94,7 @@ void nextSound(){
 }
 
 void activateSnorkel(){
-  if(snorkel.state != RUNNING){
+  if(snorkel.state != TaskState::RUNNING){
     snorkel.start();
   }
 }
@@ -144,7 +144,7 @@ void loop() {
   }
 
   for(int i=0; i<TASK_COUNT; i++){
-    if(tasks[i]->state == RUNNING){
+    if(tasks[i]->state == TaskState::RUNNING){
       tasks[i]->update();
     }
   }

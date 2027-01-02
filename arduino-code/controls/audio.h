@@ -1,45 +1,46 @@
 #include <WaveHC.h>
 #include <WaveUtil.h>
 
-SdReader card;    // This object holds the information for the card
-FatVolume vol;    // This holds the information for the partition on the card
-FatReader root;   // This holds the information for the volumes root directory
-FatReader file;   // This object represent the WAV file
-WaveHC wave;      // This is the only wave (audio) object, since we will only play one at a time
-
 /*
  * Define macro to put error messages in flash memory
  */
-#define error(msg) error_P(PSTR(msg))
+#define error(msg) error_P(PSTR(msg), card.errorCode(), card.errorData())
 
-/*
- * print error message and halt if SD I/O error, great for debugging!
- */
-void sdErrorCheck(void) {
-  if (!card.errorCode()) return;
-  PgmPrint("\r\nSD I/O error: ");
-  Serial.print(card.errorCode(), HEX);
-  PgmPrint(", ");
-  Serial.println(card.errorData(), HEX);
-  while(1);
-}
-
-/*
- * print error message and halt
- */
-void error_P(const char *str) {
-  PgmPrint("Error: ");
-  SerialPrint_P(str);
-  sdErrorCheck();
-  while(1);
-}
-
-
+// The Wave Shield's SD card and player. The sketch has one Audio, so there
+// is one of each, as the shield has.
 class Audio {
   private:
+    SdReader card;    // This object holds the information for the card
+    FatVolume vol;    // This holds the information for the partition on the card
+    FatReader root;   // This holds the information for the volumes root directory
+    FatReader file;   // This object represent the WAV file
+    WaveHC wave;      // This is the only wave (audio) object, since we will only play one at a time
     char* lastPlay = nullptr;
-    
+
+    /*
+     * print error message and the card's error, and halt
+     */
+    [[noreturn]] static void error_P(const char *str, uint8_t code, uint8_t data) {
+      reportError(str, code, data);
+      while(true);
+    }
+
   public:
+    /*
+     * print error message, and the card's error code and data if it
+     * reports one (SD I/O error), great for debugging!
+     */
+    static void reportError(const char *str, uint8_t code, uint8_t data) {
+      PgmPrint("Error: ");
+      SerialPrint_P(str);
+      if (code) {
+        PgmPrint("\r\nSD I/O error: ");
+        Serial.print(code, HEX);
+        PgmPrint(", ");
+        Serial.println(data, HEX);
+      }
+    }
+
     //////////////////////////////////// SETUP
     void setup() {
       // try card.init(true) if errors occur on V1.0 Wave Shield
@@ -97,7 +98,7 @@ class Audio {
       wave.stop();
     }
 
-    bool isPlaying(){
+    bool isPlaying() const {
       return wave.isplaying;
     }
 };
