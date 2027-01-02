@@ -1,44 +1,44 @@
 #include <WaveHC.h>
 #include <WaveUtil.h>
 
-SdReader card;    // This object holds the information for the card
-FatVolume vol;    // This holds the information for the partition on the card
-FatReader root;   // This holds the information for the volumes root directory
-FatReader file;   // This object represent the WAV file
-WaveHC wave;      // This is the only wave (audio) object, since we will only play one at a time
-
 /*
  * Define macro to put error messages in flash memory
  */
 #define error(msg) error_P(PSTR(msg))
 
-/*
- * print error message and halt if SD I/O error, great for debugging!
- */
-void sdErrorCheck(void) {
-  if (!card.errorCode()) return;
-  PgmPrint("\r\nSD I/O error: ");
-  Serial.print(card.errorCode(), HEX);
-  PgmPrint(", ");
-  Serial.println(card.errorData(), HEX);
-  while(1);
-}
-
-/*
- * print error message and halt
- */
-void error_P(const char *str) {
-  PgmPrint("Error: ");
-  SerialPrint_P(str);
-  sdErrorCheck();
-  while(1);
-}
-
-
+// The Wave Shield's SD card and player. The sketch has one Audio, so there
+// is one of each, as the shield has.
 class Audio {
   private:
+    SdReader card;    // This object holds the information for the card
+    FatVolume vol;    // This holds the information for the partition on the card
+    FatReader root;   // This holds the information for the volumes root directory
+    FatReader file;   // This object represent the WAV file
+    WaveHC wave;      // This is the only wave (audio) object, since we will only play one at a time
     char* lastPlay = nullptr;
-    
+
+    /*
+     * print error message and halt if SD I/O error, great for debugging!
+     */
+    void sdErrorCheck() {
+      if (!card.errorCode()) return;
+      PgmPrint("\r\nSD I/O error: ");
+      Serial.print(card.errorCode(), HEX);
+      PgmPrint(", ");
+      Serial.println(card.errorData(), HEX);
+      while(true);
+    }
+
+    /*
+     * print error message and halt
+     */
+    [[noreturn]] void error_P(const char *str) {
+      PgmPrint("Error: ");
+      SerialPrint_P(str);
+      sdErrorCheck();
+      while(true);
+    }
+
   public:
     //////////////////////////////////// SETUP
     void setup() {
@@ -97,7 +97,7 @@ class Audio {
       wave.stop();
     }
 
-    bool isPlaying(){
+    bool isPlaying() const {
       return wave.isplaying;
     }
 };

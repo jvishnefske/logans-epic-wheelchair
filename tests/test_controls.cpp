@@ -68,10 +68,10 @@ void test_sound_cycle(Checker &expect) {
     fake::shield().played.clear();
     click(SOUND_BYTE_INPUT);
     expect(fake::shield().played.back() == "FIRE-01.WAV", "the first sound is the siren");
-    expect(flasher.state == RUNNING && fake::board().pin_output.at(FLASHERS_OUTPUT) == HIGH, "the siren lights the flashers");
+    expect(flasher.state == TaskState::RUNNING && fake::board().pin_output.at(FLASHERS_OUTPUT) == HIGH, "the siren lights the flashers");
     click(SOUND_BYTE_INPUT);
     expect(fake::shield().played.back() == "BARK-01.WAV", "then the bark");
-    expect(flasher.state == DONE && fake::board().pin_output.at(FLASHERS_OUTPUT) == LOW, "the bark stops the flashers");
+    expect(flasher.state == TaskState::DONE && fake::board().pin_output.at(FLASHERS_OUTPUT) == LOW, "the bark stops the flashers");
     click(SOUND_BYTE_INPUT);
     expect(fake::shield().played.back() == "TIRE-01.WAV", "then the tyre squeal");
     click(SOUND_BYTE_INPUT);
@@ -81,25 +81,25 @@ void test_sound_cycle(Checker &expect) {
 
 void test_flasher_times_out(Checker &expect) {
     // loop() updates running tasks; the siren's flashers go out after 10 s.
-    for (int i = 0; i < 50 && flasher.state == RUNNING; ++i) {
+    for (int i = 0; i < 50 && flasher.state == TaskState::RUNNING; ++i) {
         delay(500);
         loop();
     }
-    expect(flasher.state == DONE && fake::board().pin_output.at(FLASHERS_OUTPUT) == LOW, "the flashers time out");
+    expect(flasher.state == TaskState::DONE && fake::board().pin_output.at(FLASHERS_OUTPUT) == LOW, "the flashers time out");
 }
 
 void test_snorkel_button(Checker &expect) {
     press(SNORKEL_INPUT);
-    expect(snorkel.state == RUNNING, "the button starts the snorkel");
+    expect(snorkel.state == TaskState::RUNNING, "the button starts the snorkel");
     release(SNORKEL_INPUT);
-    for (int i = 0; i < 1000 && snorkel.state == RUNNING; ++i) {
+    for (int i = 0; i < 1000 && snorkel.state == TaskState::RUNNING; ++i) {
         loop();
     }
-    expect(snorkel.state == DONE, "loop() runs the snorkel to the end of its sweeps");
+    expect(snorkel.state == TaskState::DONE, "loop() runs the snorkel to the end of its sweeps");
     press(SNORKEL_INPUT);
-    expect(snorkel.state == RUNNING, "it can be started again");
+    expect(snorkel.state == TaskState::RUNNING, "it can be started again");
     press(SNORKEL_INPUT);
-    expect(snorkel.state == RUNNING, "pressing while it runs does not restart it");
+    expect(snorkel.state == TaskState::RUNNING, "pressing while it runs does not restart it");
 }
 
 void test_audio_errors(Checker &expect) {
